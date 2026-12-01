@@ -579,19 +579,40 @@ sim_pop <- function(
     }
 
     # Make realized reproductive output of spawners
-    if(species == "SAL"){
+    if (species == "SAL") {
       
-      #Atlantic salmon recruitment
-      #total eggs -> Ricker -> total smolts
+      # Calculate total egg deposition from first-time spawners
+      # Repeat female spawners not yet implemented
       
-      #To do: Calculate first-time 1SW and MSW spawners
-      #To do: Calculate female repeat 1SW and MSW spawners
-      
-      stop(
-        "SAL recruitment requires 1SW/MSW spawning population states"
+      .sim_pop$total_eggs <- total_eggs(
+        spawners_1sw = .sim_pop$spawners_1sw,
+        spawners_msw = .sim_pop$spawners_msw,
+        
+        female_prop_1sw = .sim_pop$female_prop_1sw,
+        female_prop_msw = .sim_pop$female_prop_msw,
+        
+        eggs_1sw = .sim_pop$eggs_1sw,
+        eggs_msw = .sim_pop$eggs_msw,
+        
+        repeat_1sw = 0,
+        repeat_msw = 0,
+        
+        repeat_mult_1sw = .sim_pop$repeat_mult_1sw,
+        repeat_mult_msw = .sim_pop$repeat_mult_msw
       )
       
-    }else{
+      # Convert total eggs to smolts using Ricker
+      .sim_pop$smolts <- ricker(
+        a = .sim_pop$ricker_a,
+        S = .sim_pop$total_eggs,
+        b = .sim_pop$ricker_b
+      )
+      
+      # Temporary safeguard until freshwater cohort timing
+      # and salmon population projection are implemented
+      stop("SAL egg-to-smolt recruitment calculated; cohort timing not yet implemented.")
+      
+    } else {
       
     .sim_pop$fec <- make_recruits(
       eggs = .sim_pop$eggs,
