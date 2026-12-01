@@ -211,6 +211,22 @@ sim_pop <- function(
     return_1sw = NULL,
     return_msw = NULL,
     
+    # Salmon rod exploitation
+    rod_exploitation_1sw = NULL,
+    rod_exploitation_msw = NULL,
+    
+    # Proportion of caught fish retained
+    retention_1sw = 0,
+    retention_msw = 0,
+    
+    # Post-release mortality
+    release_mortality_1sw = NULL,
+    release_mortality_msw = NULL,
+    
+    # Natural freshwater mortality (proportion)
+    fw_mortality_1sw = NULL,
+    fw_mortality_msw = NULL,
+    
     s_juvenile = NULL,
     upstream = 1,
     downstream = 1,
@@ -498,24 +514,33 @@ sim_pop <- function(
     # Retrieve Atlantic salmon returning adults
     if (species == "SAL") {
       
-      .sim_pop$spawners_1sw <-
+      .sim_pop$returning_1sw <-
         .sim_pop$returns_1sw[t]
       
-      .sim_pop$spawners_msw <-
+      .sim_pop$returning_msw <-
         .sim_pop$returns_msw[t]
       
-    }
-    
-    if (species == "SAL") {
+      # Calculate 1SW spawners after rod and freshwater mortality
+      .sim_pop$spawners_1sw <- make_spawners_salmon(
+        returns = .sim_pop$returning_1sw,
+        rod_exploitation = .sim_pop$rod_exploitation_1sw,
+        retention = .sim_pop$retention_1sw,
+        release_mortality = .sim_pop$release_mortality_1sw,
+        fw_mortality = .sim_pop$fw_mortality_1sw
+      )
       
-      #Atlantic salmon first-time returning adults
+      # Calculate MSW spawners after rod and freshwater mortality
+      .sim_pop$spawners_msw <- make_spawners_salmon(
+        returns = .sim_pop$returning_msw,
+        rod_exploitation = .sim_pop$rod_exploitation_msw,
+        retention = .sim_pop$retention_msw,
+        release_mortality = .sim_pop$release_mortality_msw,
+        fw_mortality = .sim_pop$fw_mortality_msw
+      )
       
-      .sim_pop$spawners_1sw<-
-        .sim_pop$returners_1sw[t]
-      
-      .sim_pop$spawners_msw<-
-        .sim_pop$returns_msw[t]
     } else {
+      
+      # Existing AMS/ALE/BBH spawning code goes here
 
     if (sex_specific == FALSE) {
       # Make spawning population
