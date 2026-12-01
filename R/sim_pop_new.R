@@ -204,6 +204,10 @@ sim_pop <- function(
     ricker_a = NULL,
     ricker_b = NULL,
     
+    # Salmon smolt-to-adult return probabilities
+    return_1sw = NULL,
+    return_msw = NULL,
+    
     s_juvenile = NULL,
     upstream = 1,
     downstream = 1,
@@ -404,6 +408,14 @@ sim_pop <- function(
 
   # Pre-allocate output row collector
   rows <- vector("list", .sim_pop$nyears)
+  
+  # Initialise Atlantic salmon marine return queues
+  if (species == "SAL") {
+    
+    .sim_pop$returns_1sw <- numeric(.sim_pop$nyears)
+    .sim_pop$returns_msw <- numeric(.sim_pop$nyears)
+    
+  }
 
   # Make habitat from built-in data sets
   .sim_pop$acres <- make_habitat(
@@ -465,6 +477,17 @@ sim_pop <- function(
   for (t in 1:.sim_pop$nyears) {
     # Assign iterator to the hidden work spaces
     .sim_pop$t <- t
+    
+    # Retrieve Atlantic salmon returning adults
+    if (species == "SAL") {
+      
+      .sim_pop$spawners_1sw <-
+        .sim_pop$returns_1sw[t]
+      
+      .sim_pop$spawners_msw <-
+        .sim_pop$returns_msw[t]
+      
+    }
 
     if (sex_specific == FALSE) {
       # Make spawning population
