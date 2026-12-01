@@ -505,6 +505,17 @@ sim_pop <- function(
         .sim_pop$returns_msw[t]
       
     }
+    
+    if (species == "SAL") {
+      
+      #Atlantic salmon first-time returning adults
+      
+      .sim_pop$spawners_1sw<-
+        .sim_pop$returners_1sw[t]
+      
+      .sim_pop$spawners_msw<-
+        .sim_pop$returns_msw[t]
+    } else {
 
     if (sex_specific == FALSE) {
       # Make spawning population
@@ -539,6 +550,7 @@ sim_pop <- function(
       .sim_pop$pop_m <- .sim_pop$pop_m - .sim_pop$spawners_m
       .sim_pop$pop_f <- .sim_pop$pop_f - .sim_pop$spawners_f
       .sim_pop$pop <- add_unequal_vectors(.sim_pop$pop_m, .sim_pop$pop_f)
+    }
     }
 
     # Make realized reproductive output of spawners
