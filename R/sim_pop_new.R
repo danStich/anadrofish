@@ -191,6 +191,19 @@ sim_pop <- function(
     eggs = NULL,
     sr = 0.50,
     b = 0.21904,
+    
+    # Salmon fecundity parameters
+    female_prop_1sw = NULL,
+    female_prop_msw = NULL,
+    eggs_1sw = NULL,
+    eggs_msw = NULL,
+    repeat_mult_1sw = 1,
+    repeat_mult_msw = 1,
+    
+    # Salmon Ricker parameters
+    ricker_a = NULL,
+    ricker_b = NULL,
+    
     s_juvenile = NULL,
     upstream = 1,
     downstream = 1,
@@ -489,6 +502,20 @@ sim_pop <- function(
     }
 
     # Make realized reproductive output of spawners
+    if(species == "SAL"){
+      
+      #Atlantic salmon recruitment
+      #total eggs -> Ricker -> total smolts
+      
+      #To do: Calculate first-time 1SW and MSW spawners
+      #To do: Calculate female repeat 1SW and MSW spawners
+      
+      stop(
+        "SAL recruitment requires 1SW/MSW spawning population states"
+      )
+      
+    }else{
+      
     .sim_pop$fec <- make_recruits(
       eggs = .sim_pop$eggs,
       sr = .sim_pop$sr
@@ -506,6 +533,7 @@ sim_pop <- function(
     # Apply density-independent mortality for 0-70 d
     # Sum recruits to get age0 fish
     .sim_pop$age0 <- sum(.sim_pop$recruits_f_age * .sim_pop$s_juvenile)
+    }
 
 
     # Get latitude for river by species
@@ -523,41 +551,54 @@ sim_pop <- function(
     }
 
     # Apply post-spawn survival
-    if (sex_specific == FALSE) {
-      .sim_pop$s_postspawn <- make_postspawn(
-        river = .sim_pop$river,
-        species = .sim_pop$species,
-        iteroparity = .sim_pop$iteroparity,
-        nM = .sim_pop$nM,
-        custom_habitat = .sim_pop$custom_habitat
-      )
-
-      .sim_pop$spawners2 <- .sim_pop$spawners * .sim_pop$s_postspawn
-    }
-
-    if (sex_specific == TRUE) {
-      .sim_pop$s_postspawn_m <- make_postspawn(
-        river = .sim_pop$river,
-        species = .sim_pop$species,
-        iteroparity = .sim_pop$iteroparity,
-        nM = .sim_pop$nM_m,
-        custom_habitat = .sim_pop$custom_habitat
-      )
-      .sim_pop$s_postspawn_f <- make_postspawn(
-        river = .sim_pop$river,
-        species = .sim_pop$species,
-        iteroparity = .sim_pop$iteroparity,
-        nM = .sim_pop$nM_f,
-        custom_habitat = .sim_pop$custom_habitat
-      )
-
-      .sim_pop$spawners2_m <- .sim_pop$spawners_m * .sim_pop$s_postspawn_m
-      .sim_pop$spawners2_f <- .sim_pop$spawners_f * .sim_pop$s_postspawn_f
-
-      .sim_pop$spawners2 <- add_unequal_vectors(
-        .sim_pop$spawners2_m,
-        .sim_pop$spawners2_f
-      )
+    if (species == "SAL") {
+      
+      stop("Atlantic salmon post-spawn survival is not yet implemented")
+      
+    } else {
+      
+      if (sex_specific == FALSE) {
+        
+        .sim_pop$s_postspawn <- make_postspawn(
+          river = .sim_pop$river,
+          species = .sim_pop$species,
+          iteroparity = .sim_pop$iteroparity,
+          nM = .sim_pop$nM,
+          custom_habitat = .sim_pop$custom_habitat
+        )
+        
+        .sim_pop$spawners2 <- .sim_pop$spawners * .sim_pop$s_postspawn
+      }
+      
+      if (sex_specific == TRUE) {
+        
+        .sim_pop$s_postspawn_m <- make_postspawn(
+          river = .sim_pop$river,
+          species = .sim_pop$species,
+          iteroparity = .sim_pop$iteroparity,
+          nM = .sim_pop$nM_m,
+          custom_habitat = .sim_pop$custom_habitat
+        )
+        
+        .sim_pop$s_postspawn_f <- make_postspawn(
+          river = .sim_pop$river,
+          species = .sim_pop$species,
+          iteroparity = .sim_pop$iteroparity,
+          nM = .sim_pop$nM_f,
+          custom_habitat = .sim_pop$custom_habitat
+        )
+        
+        .sim_pop$spawners2_m <-
+          .sim_pop$spawners_m * .sim_pop$s_postspawn_m
+        
+        .sim_pop$spawners2_f <-
+          .sim_pop$spawners_f * .sim_pop$s_postspawn_f
+        
+        .sim_pop$spawners2 <- add_unequal_vectors(
+          .sim_pop$spawners2_m,
+          .sim_pop$spawners2_f
+        )
+      }
     }
 
     # Calculate pre-spawn (fw survival) based on post-spawn and M
