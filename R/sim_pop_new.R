@@ -187,6 +187,9 @@ sim_pop <- function(
     nM = NULL,
     fM = 0,
     n_init = runif(1, 10e5, 80e7),
+    # Initial Atlantic salmon adult returns
+    n_init_1sw = NULL,
+    n_init_msw = NULL,
     spawnRecruit = NULL,
     eggs = NULL,
     sr = 0.50,
@@ -412,8 +415,22 @@ sim_pop <- function(
   # Initialise Atlantic salmon marine return queues
   if (species == "SAL") {
     
+    if (is.null(n_init_1sw) || is.null(n_init_msw)) {
+      stop(
+        "SAL requires initial 1SW and MSW returning adult abundances."
+      )
+    }
+    
+  }
+  
+  if (species == "SAL") {
+    
     .sim_pop$returns_1sw <- numeric(.sim_pop$nyears)
     .sim_pop$returns_msw <- numeric(.sim_pop$nyears)
+    
+    # Set initial returning adult populations
+    .sim_pop$returns_1sw[1] <- .sim_pop$n_init_1sw
+    .sim_pop$returns_msw[1] <- .sim_pop$n_init_msw
     
   }
 
