@@ -230,6 +230,12 @@ sim_pop <- function(
     fw_mortality_1sw = NULL,
     fw_mortality_msw = NULL,
     
+    # Salmon female repeat-spawner return probabilities
+    repeat_prob_1sw_next = NULL,
+    repeat_prob_1sw_skip = NULL,
+    repeat_prob_msw_next = NULL,
+    repeat_prob_msw_skip = NULL,
+    
     s_juvenile = NULL,
     upstream = 1,
     downstream = 1,
@@ -454,6 +460,10 @@ sim_pop <- function(
     # Freshwater smolt migration queue
     .sim_pop$smolt_queue <- numeric(.sim_pop$nyears)
     
+    # Female repeat-spawner queues
+    .sim_pop$repeat_1sw_queue <- numeric(.sim_pop$nyears)
+    .sim_pop$repeat_msw_queue <- numeric(.sim_pop$nyears)
+    
   }
 
   # Make habitat from built-in data sets
@@ -516,6 +526,16 @@ sim_pop <- function(
   for (t in 1:.sim_pop$nyears) {
     # Assign iterator to the hidden work spaces
     .sim_pop$t <- t
+    
+    # Retrieve female repeat spawners scheduled for this year
+    if (species == "SAL") {
+      
+      .sim_pop$repeat_1sw <-
+        .sim_pop$repeat_1sw_queue[t]
+      
+      .sim_pop$repeat_msw <-
+        .sim_pop$repeat_msw_queue[t]
+    }
     
     # Process Atlantic salmon smolts migrating this year
     if (species == "SAL") {
@@ -580,6 +600,49 @@ sim_pop <- function(
         release_mortality = .sim_pop$release_mortality_msw,
         fw_mortality = .sim_pop$fw_mortality_msw
       )
+      
+      # Calculate female first-time spawners
+      .sim_pop$female_spawners_1sw <-
+        .sim_pop$spawners_1sw *
+        .sim_pop$female_prop_1sw
+      
+      .sim_pop$female_spawners_msw <-
+        .sim_pop$spawners_msw *
+        .sim_pop$female_prop_msw
+      
+      
+      # Prespawner-to-prespawner repeat probabilities are applied at the
+      # spawner stage, assuming equivalent in-river fishery and natural
+      # mortality for first-time and repeat spawners.
+      
+      
+      # Schedule consecutive-year female repeat spawners
+      if (t + 1 <= .sim_pop$nyears) {
+        
+        .sim_pop$repeat_1sw_queue[t + 1] <-
+          .sim_pop$repeat_1sw_queue[t + 1] +
+          .sim_pop$female_spawners_1sw *
+          .sim_pop$repeat_prob_1sw_next
+        
+        .sim_pop$repeat_msw_queue[t + 1] <-
+          .sim_pop$repeat_msw_queue[t + 1] +
+          .sim_pop$female_spawners_msw *
+          .sim_pop$repeat_prob_msw_next
+      }
+      
+      # Schedule skipped-year female repeat spawners
+      if (t + 2 <= .sim_pop$nyears) {
+        
+        .sim_pop$repeat_1sw_queue[t + 2] <-
+          .sim_pop$repeat_1sw_queue[t + 2] +
+          .sim_pop$female_spawners_1sw *
+          .sim_pop$repeat_prob_1sw_skip
+        
+        .sim_pop$repeat_msw_queue[t + 2] <-
+          .sim_pop$repeat_msw_queue[t + 2] +
+          .sim_pop$female_spawners_msw *
+          .sim_pop$repeat_prob_msw_skip
+      }
       
     } else {
       
@@ -671,6 +734,13 @@ sim_pop <- function(
           .sim_pop$smolt_queue[migration_year] <-
             .sim_pop$smolt_queue[migration_year] +
             .sim_pop$smolts_by_age[age_name]
+          
+          # Female repeat-spawner queues
+          .sim_pop$repeat_1sw_queue <-
+            numeric(.sim_pop$nyears)
+          
+          .sim_pop$repeat_msw_queue <-
+            numeric(.sim_pop$nyears)
           
         }
       }
