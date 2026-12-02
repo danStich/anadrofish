@@ -517,13 +517,41 @@ sim_pop <- function(
     # Assign iterator to the hidden work spaces
     .sim_pop$t <- t
     
-    # Retreive Atlantic salmon outmigrating smolts
-    
+    # Process Atlantic salmon smolts migrating this year
     if (species == "SAL") {
       
+      # Retrieve smolts from freshwater cohorts scheduled
+      # to migrate in the current year
       .sim_pop$smolts_out <-
         .sim_pop$smolt_queue[t]
       
+      # Apply downstream passage survival
+      .sim_pop$smolts_down <-
+        .sim_pop$smolts_out * .sim_pop$s_downstream_j
+      
+      # Calculate future 1SW and MSW returns generated
+      # by this year's smolt migration
+      .sim_pop$new_returns <- make_returns_salmon(
+        smolts = .sim_pop$smolts_down,
+        return_1sw = .sim_pop$return_1sw,
+        return_msw = .sim_pop$return_msw
+      )
+      
+      # Schedule 1SW adults to return after one sea winter
+      if (t + 1 <= .sim_pop$nyears) {
+        
+        .sim_pop$returns_1sw[t + 1] <-
+          .sim_pop$returns_1sw[t + 1] +
+          unname(.sim_pop$new_returns["returns_1sw"])
+      }
+      
+      # Schedule MSW adults to return after two sea winters
+      if (t + 2 <= .sim_pop$nyears) {
+        
+        .sim_pop$returns_msw[t + 2] <-
+          .sim_pop$returns_msw[t + 2] +
+          unname(.sim_pop$new_returns["returns_msw"])
+      }
     }
     
     # Retrieve Atlantic salmon returning adults
