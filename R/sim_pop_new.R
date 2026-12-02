@@ -207,6 +207,9 @@ sim_pop <- function(
     ricker_a = NULL,
     ricker_b = NULL,
     
+    # Salmon freshwater smolt-age proportions
+    smolt_age_probs = NULL,
+    
     # Salmon smolt-to-adult return probabilities
     return_1sw = NULL,
     return_msw = NULL,
@@ -448,6 +451,9 @@ sim_pop <- function(
     .sim_pop$returns_1sw[1] <- .sim_pop$n_init_1sw
     .sim_pop$returns_msw[1] <- .sim_pop$n_init_msw
     
+    # Freshwater smolt migration queue
+    .sim_pop$smolt_queue <- numeric(.sim_pop$nyears)
+    
   }
 
   # Make habitat from built-in data sets
@@ -510,6 +516,15 @@ sim_pop <- function(
   for (t in 1:.sim_pop$nyears) {
     # Assign iterator to the hidden work spaces
     .sim_pop$t <- t
+    
+    # Retreive Atlantic salmon outmigrating smolts
+    
+    if (species == "SAL") {
+      
+      .sim_pop$smolts_out <-
+        .sim_pop$smolt_queue[t]
+      
+    }
     
     # Retrieve Atlantic salmon returning adults
     if (species == "SAL") {
@@ -608,9 +623,29 @@ sim_pop <- function(
         b = .sim_pop$ricker_b
       )
       
-      # Temporary safeguard until freshwater cohort timing
-      # and salmon population projection are implemented
-      stop("SAL egg-to-smolt recruitment calculated; cohort timing not yet implemented.")
+      # Allocate this spawning cohort among freshwater smolt ages
+      .sim_pop$smolts_by_age <- make_smolts_salmon(
+        smolts = .sim_pop$smolts,
+        smolt_age_probs = .sim_pop$smolt_age_probs
+      )
+      
+      # Schedule each smolt-age class into its future migration year
+      for (age_name in names(.sim_pop$smolts_by_age)) {
+        
+        smolt_age <- as.integer(
+          sub("age", "", age_name)
+        )
+        
+        migration_year <- t + smolt_age
+        
+        if (migration_year <= .sim_pop$nyears) {
+          
+          .sim_pop$smolt_queue[migration_year] <-
+            .sim_pop$smolt_queue[migration_year] +
+            .sim_pop$smolts_by_age[age_name]
+          
+        }
+      }
       
     } else {
       
