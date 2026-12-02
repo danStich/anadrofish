@@ -536,7 +536,7 @@ sim_pop <- function(
       .sim_pop$repeat_msw <-
         .sim_pop$repeat_msw_queue[t]
     }
-    
+
     # Process Atlantic salmon smolts migrating this year
     if (species == "SAL") {
       
@@ -688,7 +688,7 @@ sim_pop <- function(
     if (species == "SAL") {
       
       # Calculate total egg deposition from first-time spawners
-      # Repeat female spawners not yet implemented
+      # and female repeat spawners
       
       .sim_pop$total_eggs <- total_eggs(
         spawners_1sw = .sim_pop$spawners_1sw,
@@ -700,13 +700,13 @@ sim_pop <- function(
         eggs_1sw = .sim_pop$eggs_1sw,
         eggs_msw = .sim_pop$eggs_msw,
         
-        repeat_1sw = 0,
-        repeat_msw = 0,
+        repeat_1sw = .sim_pop$repeat_1sw,
+        repeat_msw = .sim_pop$repeat_msw,
         
         repeat_mult_1sw = .sim_pop$repeat_mult_1sw,
         repeat_mult_msw = .sim_pop$repeat_mult_msw
       )
-      
+   
       # Convert total eggs to smolts using Ricker
       .sim_pop$smolts <- ricker(
         a = .sim_pop$ricker_a,
@@ -734,13 +734,6 @@ sim_pop <- function(
           .sim_pop$smolt_queue[migration_year] <-
             .sim_pop$smolt_queue[migration_year] +
             .sim_pop$smolts_by_age[age_name]
-          
-          # Female repeat-spawner queues
-          .sim_pop$repeat_1sw_queue <-
-            numeric(.sim_pop$nyears)
-          
-          .sim_pop$repeat_msw_queue <-
-            numeric(.sim_pop$nyears)
           
         }
       }
@@ -781,12 +774,12 @@ sim_pop <- function(
       .sim_pop$iteroparity <- make_iteroparity(.sim_pop$latitude)
     }
 
-    # Apply post-spawn survival
-    if (species == "SAL") {
+    # Apply post-spawn survival for excisting anadrofish species
+    # SAL repeat spawning is handled explicitly using female
+    # repeat-spawner return queues.
+    if (species != "SAL") {
       
-      stop("Atlantic salmon post-spawn survival is not yet implemented")
-      
-    } else {
+      # existing post-spawn code
       
       if (sex_specific == FALSE) {
         
@@ -837,7 +830,9 @@ sim_pop <- function(
     # model due to cohorting - it can be used to derive number of fish that die
     # in freshwater environments for estimating nutrient import and export
     # (e.g., Zydlewski et al. 2021)
-    if (sex_specific == FALSE) {
+    # SAL freshwater mortality is applied explicitly in make_spawners_salmon()
+    if (species != "SAL"){
+      if (sex_specific == FALSE) {
       .sim_pop$s_spawn <- make_s_spawn(.sim_pop$nM, .sim_pop$s_postspawn)
     }
 
@@ -851,8 +846,11 @@ sim_pop <- function(
         s_postspawn = .sim_pop$s_postspawn_f
       )
     }
+    }
 
     # Outmigrant survival
+    # SAL uses explicit smolt and marine return cohort queues
+    if (species != "SAL") {
     .sim_pop$age0_down <- .sim_pop$age0 * .sim_pop$s_downstream_j
     .sim_pop$spawners_down <- .sim_pop$spawners2 * .sim_pop$s_downstream
 
@@ -896,9 +894,20 @@ sim_pop <- function(
         .sim_pop$pop_f
       )
     }
+    }
 
     # Capture output for this year
-    rows[[t]] <- make_output_row(.sim_pop, sex_specific)
+    if (species == "SAL") {
+      
+      rows[[t]] <- make_output_row_salmon(.sim_pop)
+      
+    } else {
+      
+      rows[[t]] <- make_output_row(
+        .sim_pop,
+        sex_specific
+      )
+    }
   } # YEAR LOOP
 
   # Assemble results into a data.frame
