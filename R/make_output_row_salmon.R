@@ -17,6 +17,18 @@ make_output_row_salmon <- function(sim) {
     govt = sim$govt,
     year = sim$t,
     
+    phase = ifelse(
+      sim$t <= sim$n_warmup,
+      "warmup",
+      "forecast"
+    ),
+    
+    forecast_year = ifelse(
+      sim$t <= sim$n_warmup,
+      NA_integer_,
+      sim$t - sim$n_warmup
+    ),
+    
     returning_1sw = sim$returning_1sw,
     returning_msw = sim$returning_msw,
     
