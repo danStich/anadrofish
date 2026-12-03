@@ -291,6 +291,50 @@ sim_pop <- function(
 
   # Argument matching for output_years
   .sim_pop$output_years <- match.arg(output_years)
+  
+  # Validate Atlantic salmon inputs before simulation
+  if (species == "SAL") {
+    
+    validate_salmon_inputs(
+      n_init_1sw = .sim_pop$n_init_1sw,
+      n_init_msw = .sim_pop$n_init_msw,
+      
+      female_prop_1sw = .sim_pop$female_prop_1sw,
+      female_prop_msw = .sim_pop$female_prop_msw,
+      
+      eggs_1sw = .sim_pop$eggs_1sw,
+      eggs_msw = .sim_pop$eggs_msw,
+      
+      repeat_mult_1sw = .sim_pop$repeat_mult_1sw,
+      repeat_mult_msw = .sim_pop$repeat_mult_msw,
+      
+      ricker_a = .sim_pop$ricker_a,
+      ricker_b = .sim_pop$ricker_b,
+      
+      smolt_age_probs = .sim_pop$smolt_age_probs,
+      
+      return_1sw = .sim_pop$return_1sw,
+      return_msw = .sim_pop$return_msw,
+      
+      rod_exploitation_1sw = .sim_pop$rod_exploitation_1sw,
+      rod_exploitation_msw = .sim_pop$rod_exploitation_msw,
+      
+      retention_1sw = .sim_pop$retention_1sw,
+      retention_msw = .sim_pop$retention_msw,
+      
+      release_mortality_1sw = .sim_pop$release_mortality_1sw,
+      release_mortality_msw = .sim_pop$release_mortality_msw,
+      
+      fw_mortality_1sw = .sim_pop$fw_mortality_1sw,
+      fw_mortality_msw = .sim_pop$fw_mortality_msw,
+      
+      repeat_prob_1sw_next = .sim_pop$repeat_prob_1sw_next,
+      repeat_prob_1sw_skip = .sim_pop$repeat_prob_1sw_skip,
+      
+      repeat_prob_msw_next = .sim_pop$repeat_prob_msw_next,
+      repeat_prob_msw_skip = .sim_pop$repeat_prob_msw_skip
+    )
+  }
 
   # Get region for river system
   if (species == "SAL") {
