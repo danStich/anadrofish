@@ -1,6 +1,10 @@
 #' @title Simulate population dynamics through time.
 #'
-#' @param nyears Number of years for simulation.
+#' @param nyears Number of forecast years to simulate. For Atlantic salmon,
+#' when \code{warmup_returns_1sw} and \code{warmup_returns_msw} are supplied,
+#' the warm-up years are simulated in addition to \code{nyears}; therefore
+#' \code{nyears} remains the forecast horizon rather than the total number
+#' of annual simulation steps.
 #'
 #' @description Use functions from \code{\link{anadrofish}} to simulate
 #' population change through time relative to upstream and downstream
@@ -101,6 +105,19 @@
 #'
 #' @param n_init_msw Initial number of Atlantic salmon returning as
 #' first-time MSW adults in the first simulation year. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param warmup_returns_1sw Optional numeric vector of observed 1SW adult
+#' returns used to initialise the Atlantic salmon cohort model before the
+#' forecast period. Values represent consecutive warm-up years and must be
+#' finite and non-negative. Must be supplied together with
+#' \code{warmup_returns_msw}. Used only when \code{species = "SAL"}.
+#'
+#' @param warmup_returns_msw Optional numeric vector of observed MSW adult
+#' returns used to initialise the Atlantic salmon cohort model before the
+#' forecast period. Must have the same length as
+#' \code{warmup_returns_1sw}; values must be finite and non-negative.
+#' Must be supplied together with \code{warmup_returns_1sw}. Used only when
 #' \code{species = "SAL"}.
 #'
 #' @param female_prop_1sw Proportion of first-time 1SW Atlantic salmon
@@ -346,6 +363,9 @@ sim_pop <- function(
     # Initial Atlantic salmon adult returns
     n_init_1sw = NULL,
     n_init_msw = NULL,
+    # Optional observed adult returns used to initialise SAL cohort queues
+    warmup_returns_1sw = NULL,
+    warmup_returns_msw = NULL,
     spawnRecruit = NULL,
     eggs = NULL,
     sr = 0.50,
@@ -488,10 +508,37 @@ sim_pop <- function(
       repeat_prob_1sw_skip = .sim_pop$repeat_prob_1sw_skip,
       
       repeat_prob_msw_next = .sim_pop$repeat_prob_msw_next,
-      repeat_prob_msw_skip = .sim_pop$repeat_prob_msw_skip
+      repeat_prob_msw_skip = .sim_pop$repeat_prob_msw_skip,
+      
+      warmup_returns_1sw = .sim_pop$warmup_returns_1sw,
+      warmup_returns_msw = .sim_pop$warmup_returns_msw
     )
   }
 
+  # Set Atlantic salmon warm-up period and total simulation length
+  if (species == "SAL") {
+    
+    if (is.null(.sim_pop$warmup_returns_1sw)) {
+      
+      .sim_pop$n_warmup <- 0L
+      
+    } else {
+      
+      .sim_pop$n_warmup <-
+        length(.sim_pop$warmup_returns_1sw)
+    }
+    
+    # nyears remains the requested forecast horizon.
+    # Warm-up years are additional simulation years.
+    .sim_pop$n_sim_years <-
+      .sim_pop$n_warmup + .sim_pop$nyears
+    
+  } else {
+    
+    # Preserve existing anadrofish behaviour
+    .sim_pop$n_sim_years <- .sim_pop$nyears
+  }
+  
   # Get region for river system
   if (species == "SAL") {
     
@@ -636,9 +683,10 @@ sim_pop <- function(
     .sim_pop$s_juvenile <-
       sim_juvenile_s(species = .sim_pop$species)
   }
-}
+  }
+
   # Pre-allocate output row collector
-  rows <- vector("list", .sim_pop$nyears)
+  rows <- vector("list", .sim_pop$n_sim_years)
   
   # Initialise Atlantic salmon marine return queues
   if (species == "SAL") {
@@ -653,19 +701,19 @@ sim_pop <- function(
   
   if (species == "SAL") {
     
-    .sim_pop$returns_1sw <- numeric(.sim_pop$nyears)
-    .sim_pop$returns_msw <- numeric(.sim_pop$nyears)
+    .sim_pop$returns_1sw <- numeric(.sim_pop$n_sim_years)
+    .sim_pop$returns_msw <- numeric(.sim_pop$n_sim_years)
     
     # Set initial returning adult populations
     .sim_pop$returns_1sw[1] <- .sim_pop$n_init_1sw
     .sim_pop$returns_msw[1] <- .sim_pop$n_init_msw
     
     # Freshwater smolt migration queue
-    .sim_pop$smolt_queue <- numeric(.sim_pop$nyears)
+    .sim_pop$smolt_queue <- numeric(.sim_pop$n_sim_years)
     
     # Female repeat-spawner queues
-    .sim_pop$repeat_1sw_queue <- numeric(.sim_pop$nyears)
-    .sim_pop$repeat_msw_queue <- numeric(.sim_pop$nyears)
+    .sim_pop$repeat_1sw_queue <- numeric(.sim_pop$n_sim_years)
+    .sim_pop$repeat_msw_queue <- numeric(.sim_pop$n_sim_years)
     
   }
 
@@ -736,7 +784,7 @@ sim_pop <- function(
 
 
   # Simulate for nyears until population stabilizes.
-  for (t in 1:.sim_pop$nyears) {
+  for (t in 1:.sim_pop$n_sim_years) {
     # Assign iterator to the hidden work spaces
     .sim_pop$t <- t
     
@@ -771,7 +819,7 @@ sim_pop <- function(
       )
       
       # Schedule 1SW adults to return after one sea winter
-      if (t + 1 <= .sim_pop$nyears) {
+      if (t + 1 <= .sim_pop$n_sim_years) {
         
         .sim_pop$returns_1sw[t + 1] <-
           .sim_pop$returns_1sw[t + 1] +
@@ -779,7 +827,7 @@ sim_pop <- function(
       }
       
       # Schedule MSW adults to return after two sea winters
-      if (t + 2 <= .sim_pop$nyears) {
+      if (t + 2 <= .sim_pop$n_sim_years) {
         
         .sim_pop$returns_msw[t + 2] <-
           .sim_pop$returns_msw[t + 2] +
@@ -790,11 +838,24 @@ sim_pop <- function(
     # Retrieve Atlantic salmon returning adults
     if (species == "SAL") {
       
-      .sim_pop$returning_1sw <-
-        .sim_pop$returns_1sw[t]
-      
-      .sim_pop$returning_msw <-
-        .sim_pop$returns_msw[t]
+      # During warm-up, use observed adult returns.
+      # During the forecast, use returns generated by the cohort model.
+      if (t <= .sim_pop$n_warmup) {
+        
+        .sim_pop$returning_1sw <-
+          .sim_pop$warmup_returns_1sw[t]
+        
+        .sim_pop$returning_msw <-
+          .sim_pop$warmup_returns_msw[t]
+        
+      } else {
+        
+        .sim_pop$returning_1sw <-
+          .sim_pop$returns_1sw[t]
+        
+        .sim_pop$returning_msw <-
+          .sim_pop$returns_msw[t]
+      }
       
       # Calculate 1SW spawners after rod and freshwater mortality
       .sim_pop$spawners_1sw <- make_spawners_salmon(
@@ -830,7 +891,7 @@ sim_pop <- function(
       
       
       # Schedule consecutive-year female repeat spawners
-      if (t + 1 <= .sim_pop$nyears) {
+      if (t + 1 <= .sim_pop$n_sim_years) {
         
         .sim_pop$repeat_1sw_queue[t + 1] <-
           .sim_pop$repeat_1sw_queue[t + 1] +
@@ -844,7 +905,7 @@ sim_pop <- function(
       }
       
       # Schedule skipped-year female repeat spawners
-      if (t + 2 <= .sim_pop$nyears) {
+      if (t + 2 <= .sim_pop$n_sim_years) {
         
         .sim_pop$repeat_1sw_queue[t + 2] <-
           .sim_pop$repeat_1sw_queue[t + 2] +
@@ -942,7 +1003,7 @@ sim_pop <- function(
         
         migration_year <- t + smolt_age
         
-        if (migration_year <= .sim_pop$nyears) {
+        if (migration_year <= .sim_pop$n_sim_years) {
           
           .sim_pop$smolt_queue[migration_year] <-
             .sim_pop$smolt_queue[migration_year] +
@@ -1124,5 +1185,30 @@ sim_pop <- function(
   } # YEAR LOOP
 
   # Assemble results into a data.frame
-  assemble_output(rows, .sim_pop$age_structured_output, .sim_pop$output_years)
+  if (species == "SAL") {
+    
+    sal_output <- do.call(
+      rbind,
+      rows
+    )
+    
+    if (.sim_pop$output_years == "last") {
+      
+      sal_output <- sal_output[
+        nrow(sal_output),
+        ,
+        drop = FALSE
+      ]
+    }
+    
+    sal_output
+    
+  } else {
+    
+    assemble_output(
+      rows,
+      .sim_pop$age_structured_output,
+      .sim_pop$output_years
+    )
+  }
 }
