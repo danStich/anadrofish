@@ -7,6 +7,7 @@ test_that("make_output_row_salmon returns expected SAL output", {
   sim$region <- "Wye"
   sim$govt <- "UK"
   sim$t <- 3
+  sim$n_warmup <- 0L
   
   # Returning adults
   sim$returning_1sw <- 1000
@@ -42,6 +43,8 @@ test_that("make_output_row_salmon returns expected SAL output", {
       "region",
       "govt",
       "year",
+      "phase",
+      "forecast_year",
       "returning_1sw",
       "returning_msw",
       "spawners_1sw",
@@ -55,7 +58,11 @@ test_that("make_output_row_salmon returns expected SAL output", {
     )
   )
   
+  
   # Check values
+  expect_equal(result$phase, "forecast")
+  expect_equal(result$forecast_year, 3L)
+  
   expect_equal(result$river, "Wye")
   expect_equal(result$year, 3)
   
@@ -83,6 +90,7 @@ test_that("make_output_row_salmon handles zero population states", {
   sim$region <- "Wye"
   sim$govt <- "UK"
   sim$t <- 1
+  sim$n_warmup <- 0L
   
   sim$returning_1sw <- 0
   sim$returning_msw <- 0
@@ -102,6 +110,10 @@ test_that("make_output_row_salmon handles zero population states", {
   result <- make_output_row_salmon(sim)
   
   expect_equal(nrow(result), 1)
+  
+  #Check forecast labelling
+  expect_equal(result$phase, "forecast")
+  expect_equal(result$forecast_year, 1L)
   
   abundance_cols <- c(
     "returning_1sw",
