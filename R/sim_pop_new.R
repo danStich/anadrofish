@@ -23,30 +23,49 @@
 #' @param max_age Maximum age of fish in population. If \code{NULL}
 #' (default), then based on the maximum age of females for the
 #' corresponding region in the \code{\link{max_ages}} dataset for American shad
-#' or the region- and species-specific maximum age in the 
+#' or the region- and species-specific maximum age in the
 #' \code{\link{mortality_rh}} dataset for alewife and blueback herring.
+#' This argument is not used when \code{species = "SAL"}, because Atlantic
+#' salmon are represented using explicit freshwater smolt-age and 1SW/MSW
+#' cohort states rather than the existing age-structured population vector.
 #'
 #' @param nM Instantaneous natural mortality. If \code{NULL}
 #' (default), then based on sex-specific or sex-aggregated values for the
 #' corresponding region in the datasets for each species.
-#' For American shad, the default values are drawn from \code{\link{mortality}} 
+#' For American shad, the default values are drawn from \code{\link{mortality}}
 #' with \code{\link{make_mortality}} within the \code{sim_pop()}
 #' function. For alewife and blueback herring, default values are drawn from
-#' \code{\link{mortality_rh}} within \code{\link{make_mortality}}.  
+#' \code{\link{mortality_rh}} within \code{\link{make_mortality}}.
+#' This argument is not used when \code{species = "SAL"}. Atlantic salmon
+#' freshwater natural mortality is represented explicitly as proportional
+#' mortality using \code{fw_mortality_1sw} and \code{fw_mortality_msw};
+#' marine survival is incorporated through the sea-age-specific adult
+#' return probabilities.
 #'
 #' @param fM Instantaneous fishing mortality. The default value is zero.
+#' This argument is not used when \code{species = "SAL"}. Atlantic salmon
+#' rod-fishery effects are represented explicitly using
+#' \code{rod_exploitation_1sw}, \code{rod_exploitation_msw},
+#' \code{retention_1sw}, \code{retention_msw},
+#' \code{release_mortality_1sw}, and \code{release_mortality_msw}.
 #'
 #' @param n_init Initial population seed (number of Age-1 individuals)
 #' used to simulate the starting population. Default is to use a draw
 #' from a wide uniform distribution, but it may be beneficial to narrow
 #' once expectations for abundance at population stability are determined.
+#' This argument is not used when \code{species = "SAL"}. Initial Atlantic
+#' salmon abundance is supplied separately as returning 1SW and MSW adults
+#' using \code{n_init_1sw} and \code{n_init_msw}.
 #'
 #' @param spawnRecruit Probability of recruitment to spawn at age. If
 #' \code{NULL} (default), then probabilities are based on the mean of
 #' male and female recruitment to first spawn at age from the
 #' \code{\link{maturity}} dataset for American shad within
-#' \code{\link{make_spawnrecruit}} or simulated within  
+#' \code{\link{make_spawnrecruit}} or simulated within
 #' \code{\link{make_spawnrecruit_rh}} for alewife and blueback herring.
+#' This argument is not used when \code{species = "SAL"}. Atlantic salmon
+#' first-time spawning states are represented explicitly as returning
+#' 1SW and MSW adults.
 #'
 #' @param eggs Number of eggs per female. Can be a vector of length 1
 #' if eggs per female is age invariant, or can be vector of length
@@ -56,8 +75,15 @@
 #' dataset (Olney and McBride 2003) and mean number of batches spawned
 #' (6.1 +/- 2.1, McBride et al. 2016) using \code{\link{make_eggs}} for
 #' American shad or parameters from Sullivan et al. (2019) for river herring.
+#' This argument is not used when \code{species = "SAL"}. Atlantic salmon
+#' fecundity is supplied separately using \code{eggs_1sw} and
+#' \code{eggs_msw}, with repeat-spawner fecundity adjusted using
+#' \code{repeat_mult_1sw} and \code{repeat_mult_msw}.
 #'
 #' @param sr Sex ratio (expressed as percent female or P(female)).
+#' This argument is not used when \code{species = "SAL"}. Atlantic salmon
+#' female proportions are specified separately for 1SW and MSW fish using
+#' \code{female_prop_1sw} and \code{female_prop_msw}.
 #'
 #' @param b Density-dependent parameter for the Beverton-Holt
 #' stock-recruitment relationship. The default value (\code{0.21904}) is used
@@ -65,15 +91,135 @@
 #' on fecundity American shad and river herring. A value of about 0.05
 #' approximates a carrying capacity that corresponds to about 500 adult fish
 #' per acre.
+#' This argument is not used when \code{species = "SAL"}. Atlantic salmon
+#' stock-recruitment uses a Ricker relationship parameterised by
+#' \code{ricker_a} and \code{ricker_b}.
 #'
-#' @param s_juvenile Survival from hatch to outmigrant. For American shad, 
+#' @param n_init_1sw Initial number of Atlantic salmon returning as
+#' first-time 1SW adults in the first simulation year. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param n_init_msw Initial number of Atlantic salmon returning as
+#' first-time MSW adults in the first simulation year. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param female_prop_1sw Proportion of first-time 1SW Atlantic salmon
+#' spawners that are female. Must be between 0 and 1. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param female_prop_msw Proportion of first-time MSW Atlantic salmon
+#' spawners that are female. Must be between 0 and 1. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param eggs_1sw Number of eggs produced per first-time 1SW female
+#' Atlantic salmon. Used only when \code{species = "SAL"}.
+#'
+#' @param eggs_msw Number of eggs produced per first-time MSW female
+#' Atlantic salmon. Used only when \code{species = "SAL"}.
+#'
+#' @param repeat_mult_1sw Fecundity multiplier applied to female repeat
+#' spawners originating from the 1SW spawning group. A value of 1 implies
+#' the same fecundity as a first-time 1SW female. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param repeat_mult_msw Fecundity multiplier applied to female repeat
+#' spawners originating from the MSW spawning group. A value of 1 implies
+#' the same fecundity as a first-time MSW female. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param ricker_a Density-independent productivity parameter for the
+#' Atlantic salmon Ricker stock-recruitment relationship. Recruitment is
+#' calculated as \eqn{R = a S \exp(-b S)}, where \eqn{S} is total egg
+#' deposition and \eqn{R} is predicted total smolt production. Used only
+#' when \code{species = "SAL"}.
+#'
+#' @param ricker_b Density-dependent parameter for the Atlantic salmon
+#' Ricker stock-recruitment relationship. Its units must be consistent
+#' with the units used for total egg deposition. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param smolt_age_probs Named numeric vector giving the assumed
+#' proportion of an Atlantic salmon cohort smolting at each freshwater age.
+#' Names must follow the form \code{"age1"}, \code{"age2"}, etc.; values
+#' must be between 0 and 1 and sum to 1. The River Wye implementation
+#' currently approximates cohort-level smolt-age probabilities using
+#' observed annual smolt-run age composition. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param return_1sw Probability that an emigrating Atlantic salmon smolt
+#' subsequently returns as a first-time 1SW adult. The return occurs one
+#' sea winter after smolt emigration. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param return_msw Probability that an emigrating Atlantic salmon smolt
+#' subsequently returns as a first-time MSW adult. In the current
+#' implementation, the return occurs two sea winters after smolt emigration.
+#' Used only when \code{species = "SAL"}.
+#'
+#' @param rod_exploitation_1sw Proportion of returning first-time 1SW
+#' Atlantic salmon caught by the rod fishery. Must be between 0 and 1.
+#' Used only when \code{species = "SAL"}.
+#'
+#' @param rod_exploitation_msw Proportion of returning first-time MSW
+#' Atlantic salmon caught by the rod fishery. Must be between 0 and 1.
+#' Used only when \code{species = "SAL"}.
+#'
+#' @param retention_1sw Proportion of rod-caught 1SW Atlantic salmon that
+#' are retained rather than released. The default is 0. Must be between
+#' 0 and 1. Used only when \code{species = "SAL"}.
+#'
+#' @param retention_msw Proportion of rod-caught MSW Atlantic salmon that
+#' are retained rather than released. The default is 0. Must be between
+#' 0 and 1. Used only when \code{species = "SAL"}.
+#'
+#' @param release_mortality_1sw Proportion of released 1SW Atlantic salmon
+#' that die following capture and release. Applied only to caught fish that
+#' are not retained. Must be between 0 and 1. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param release_mortality_msw Proportion of released MSW Atlantic salmon
+#' that die following capture and release. Applied only to caught fish that
+#' are not retained. Must be between 0 and 1. Used only when
+#' \code{species = "SAL"}.
+#'
+#' @param fw_mortality_1sw Proportion of surviving 1SW Atlantic salmon
+#' that die from natural causes in freshwater before spawning. This is a
+#' proportional mortality, not an instantaneous mortality rate. Must be
+#' between 0 and 1. Used only when \code{species = "SAL"}.
+#'
+#' @param fw_mortality_msw Proportion of surviving MSW Atlantic salmon
+#' that die from natural causes in freshwater before spawning. This is a
+#' proportional mortality, not an instantaneous mortality rate. Must be
+#' between 0 and 1. Used only when \code{species = "SAL"}.
+#'
+#' @param repeat_prob_1sw_next Probability that a female originating as a
+#' first-time 1SW spawner returns as a repeat spawner in the following
+#' year. Used only when \code{species = "SAL"}.
+#'
+#' @param repeat_prob_1sw_skip Probability that a female originating as a
+#' first-time 1SW spawner returns as a repeat spawner after skipping one
+#' spawning year. Used only when \code{species = "SAL"}.
+#'
+#' @param repeat_prob_msw_next Probability that a female originating as a
+#' first-time MSW spawner returns as a repeat spawner in the following
+#' year. Used only when \code{species = "SAL"}.
+#'
+#' @param repeat_prob_msw_skip Probability that a female originating as a
+#' first-time MSW spawner returns as a repeat spawner after skipping one
+#' spawning year. Used only when \code{species = "SAL"}.
+#'
+#' @param s_juvenile Survival from hatch to outmigrant. For American shad,
 #' if NULL (default) then simulated from a (log) normal distribution using
 #' mean and sd of \code{Sc} through \code{70 d} for 1979-1982 from
-#' Crecco et al. (1983) in \code{\link{crecco_1983}} within the 
-#' \code{\link{sim_juvenile_s}} function. The default of NULL results in 
-#' juvenile survival being simulated truncated normal distribution based on 
+#' Crecco et al. (1983) in \code{\link{crecco_1983}} within the
+#' \code{\link{sim_juvenile_s}} function. The default of NULL results in
+#' juvenile survival being simulated truncated normal distribution based on
 #' means and standard deviations from Overton et al. (2012) for blueback herring
 #' or Hook et al. (2007) for alewife.
+#' This argument is not used when \code{species = "SAL"}. For Atlantic salmon,
+#' the Ricker stock-recruitment relationship predicts total smolt production
+#' directly from total egg deposition, so an additional hatch-to-outmigrant
+#' survival multiplier is not applied.
 #' 
 #' @param upstream Numeric of length 1 representing proportional
 #' upstream passage through dams.
@@ -108,6 +254,16 @@
 #' those in the output from \code{\link{custom_habitat_template}}. The default,
 #' \code{NULL} uses the default habitat data set for a given combination of
 #' \code{species} and \code{river}.
+#' 
+#' @details
+#' For Atlantic salmon, prespawner-to-prespawner repeat-return
+#' probabilities are applied to female spawners under the assumption that
+#' first-time and repeat fish experience equivalent rod-fishery and natural
+#' freshwater mortality. Consecutive- and skipped-year repeat-return
+#' probabilities are treated as mutually exclusive outcomes.
+#'
+#' Observed annual smolt-run age composition is currently used as an
+#' approximation of cohort-level smolt-age probabilities for Atlantic salmon.
 #'
 #' @return A dataframe containing simulation inputs (arguments
 #' to \code{sim_pop}) and outputs (number of spawners) by year, minimally
