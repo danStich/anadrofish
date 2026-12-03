@@ -56,6 +56,16 @@
 #' @param repeat_prob_msw_skip Probability that a female MSW spawner
 #' returns as a repeat spawner after skipping one spawning year.
 #'
+#' @param warmup_returns_1sw Optional numeric vector of observed 1SW adult
+#' returns used to initialise Atlantic salmon cohort queues before the
+#' forecast period. Must be supplied together with
+#' \code{warmup_returns_msw}.
+#'
+#' @param warmup_returns_msw Optional numeric vector of observed MSW adult
+#' returns used to initialise Atlantic salmon cohort queues before the
+#' forecast period. Must be supplied together with
+#' \code{warmup_returns_1sw}.
+#'
 #' @return Invisibly returns \code{TRUE} when all inputs are valid.
 #'
 #' @export
@@ -85,7 +95,9 @@ validate_salmon_inputs <- function(
     repeat_prob_1sw_next,
     repeat_prob_1sw_skip,
     repeat_prob_msw_next,
-    repeat_prob_msw_skip
+    repeat_prob_msw_skip,
+    warmup_returns_1sw = NULL,
+    warmup_returns_msw = NULL
 ) {
   
   # ------------------------------------------------------------
@@ -209,18 +221,25 @@ validate_salmon_inputs <- function(
   probabilities <- c(
     female_prop_1sw = female_prop_1sw,
     female_prop_msw = female_prop_msw,
+    
     return_1sw = return_1sw,
     return_msw = return_msw,
+    
     rod_exploitation_1sw = rod_exploitation_1sw,
     rod_exploitation_msw = rod_exploitation_msw,
+    
     retention_1sw = retention_1sw,
     retention_msw = retention_msw,
+    
     release_mortality_1sw = release_mortality_1sw,
     release_mortality_msw = release_mortality_msw,
+    
     fw_mortality_1sw = fw_mortality_1sw,
     fw_mortality_msw = fw_mortality_msw,
+    
     repeat_prob_1sw_next = repeat_prob_1sw_next,
     repeat_prob_1sw_skip = repeat_prob_1sw_skip,
+    
     repeat_prob_msw_next = repeat_prob_msw_next,
     repeat_prob_msw_skip = repeat_prob_msw_skip
   )
@@ -268,6 +287,48 @@ validate_salmon_inputs <- function(
         "repeat-spawner probabilities cannot exceed 1."
       )
     )
+  }
+  
+  
+  # ------------------------------------------------------------
+  # Warm-up adult returns
+  # ------------------------------------------------------------
+  
+  # Either both warm-up vectors must be supplied, or neither
+  if (xor(
+    is.null(warmup_returns_1sw),
+    is.null(warmup_returns_msw)
+  )) {
+    stop(
+      paste0(
+        "SAL warm-up 1SW and MSW return vectors must either ",
+        "both be supplied or both be NULL."
+      )
+    )
+  }
+  
+  # Validate supplied warm-up vectors
+  if (!is.null(warmup_returns_1sw)) {
+    
+    if (
+      !is.numeric(warmup_returns_1sw) ||
+      !is.numeric(warmup_returns_msw) ||
+      length(warmup_returns_1sw) == 0 ||
+      length(warmup_returns_1sw) != length(warmup_returns_msw) ||
+      anyNA(warmup_returns_1sw) ||
+      anyNA(warmup_returns_msw) ||
+      any(!is.finite(warmup_returns_1sw)) ||
+      any(!is.finite(warmup_returns_msw)) ||
+      any(warmup_returns_1sw < 0) ||
+      any(warmup_returns_msw < 0)
+    ) {
+      stop(
+        paste0(
+          "SAL warm-up return vectors must be non-empty, equal-length, ",
+          "finite, non-negative numeric vectors."
+        )
+      )
+    }
   }
   
   
