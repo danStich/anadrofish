@@ -336,7 +336,10 @@ sim_pop <- function(
   }
   
 
-  # Get life-history parameters if not specified
+  # Get life-history parameters for existing anadrofish species.
+  # SAL uses explicit sea-age, fecundity, Ricker recruitment,
+  # freshwater cohort and mortality parameters.
+  if (species != "SAL") {
   if (sex_specific == FALSE) {
     # Instantaneous natural mortality - avg for M and F within region
     if (is.null(.sim_pop$nM)) {
@@ -433,7 +436,7 @@ sim_pop <- function(
     .sim_pop$s_juvenile <-
       sim_juvenile_s(species = .sim_pop$species)
   }
-
+}
   # Pre-allocate output row collector
   rows <- vector("list", .sim_pop$nyears)
   
