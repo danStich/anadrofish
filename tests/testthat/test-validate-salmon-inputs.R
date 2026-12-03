@@ -442,3 +442,54 @@ test_that("sim_pop invokes SAL input validation", {
     "female_prop_1sw"
   )
 })
+
+test_that("valid SAL warm-up return vectors are accepted", {
+  
+  pars <- valid_salmon_inputs()
+  
+  pars$warmup_returns_1sw <- c(1669, 632, 558, 169, 345)
+  pars$warmup_returns_msw <- c(3648, 2514, 4298, 2554, 2140)
+  
+  expect_true(
+    do.call(validate_salmon_inputs, pars)
+  )
+})
+
+test_that("SAL warm-up return vectors must be supplied together", {
+  
+  pars <- valid_salmon_inputs()
+  
+  pars$warmup_returns_1sw <- c(1669, 632, 558, 169, 345)
+  pars$warmup_returns_msw <- NULL
+  
+  expect_error(
+    do.call(validate_salmon_inputs, pars),
+    "both be supplied or both be NULL"
+  )
+})
+
+test_that("SAL warm-up return vectors must have equal length", {
+  
+  pars <- valid_salmon_inputs()
+  
+  pars$warmup_returns_1sw <- c(1669, 632, 558, 169, 345)
+  pars$warmup_returns_msw <- c(3648, 2514, 4298, 2554)
+  
+  expect_error(
+    do.call(validate_salmon_inputs, pars),
+    "equal-length"
+  )
+})
+
+test_that("SAL warm-up returns cannot contain negative abundance", {
+  
+  pars <- valid_salmon_inputs()
+  
+  pars$warmup_returns_1sw <- c(1669, 632, -1, 169, 345)
+  pars$warmup_returns_msw <- c(3648, 2514, 4298, 2554, 2140)
+  
+  expect_error(
+    do.call(validate_salmon_inputs, pars),
+    "non-negative"
+  )
+})
