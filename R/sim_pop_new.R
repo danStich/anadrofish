@@ -493,32 +493,42 @@ sim_pop <- function(
     custom_habitat = .sim_pop$custom_habitat
   )
 
-  # Make the population
-  environment(make_pop) <- .sim_pop
-  if (sex_specific == FALSE) {
-    .sim_pop$pop <- make_pop(
-      species = .sim_pop$species,
-      max_age = .sim_pop$max_age,
-      nM = .sim_pop$nM,
-      fM = .sim_pop$fM,
-      n_init = .sim_pop$n_init
-    )
-  }
-  if (sex_specific == TRUE) {
-    .sim_pop$pop_m <- make_pop(
-      species = .sim_pop$species,
-      max_age = .sim_pop$max_age_m,
-      nM = .sim_pop$nM_m,
-      fM = .sim_pop$fM,
-      n_init = .sim_pop$n_init * (1 - .sim_pop$sr)
-    )
-    .sim_pop$pop_f <- make_pop(
-      species = .sim_pop$species,
-      max_age = .sim_pop$max_age_f,
-      nM = .sim_pop$nM_f,
-      fM = .sim_pop$fM,
-      n_init = .sim_pop$n_init * .sim_pop$sr
-    )
+  # Make the population for existing anadrofish species
+  # Atlantic salmon population state is represented separately using
+  # 1SW/MSW adult-return, smolt and repeat-spawner cohort queues.
+  if (species != "SAL") {
+    
+    environment(make_pop) <- .sim_pop
+    
+    if (sex_specific == FALSE) {
+      
+      .sim_pop$pop <- make_pop(
+        species = .sim_pop$species,
+        max_age = .sim_pop$max_age,
+        nM = .sim_pop$nM,
+        fM = .sim_pop$fM,
+        n_init = .sim_pop$n_init
+      )
+    }
+    
+    if (sex_specific == TRUE) {
+      
+      .sim_pop$pop_m <- make_pop(
+        species = .sim_pop$species,
+        max_age = .sim_pop$max_age_m,
+        nM = .sim_pop$nM_m,
+        fM = .sim_pop$fM,
+        n_init = .sim_pop$n_init * (1 - .sim_pop$sr)
+      )
+      
+      .sim_pop$pop_f <- make_pop(
+        species = .sim_pop$species,
+        max_age = .sim_pop$max_age_f,
+        nM = .sim_pop$nM_f,
+        fM = .sim_pop$fM,
+        n_init = .sim_pop$n_init * .sim_pop$sr
+      )
+    }
   }
 
 
