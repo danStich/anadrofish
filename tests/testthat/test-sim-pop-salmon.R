@@ -389,3 +389,162 @@ test_that("SAL runs a deterministic multi-year simulation correctly", {
   )
   
 })
+
+test_that("SAL warm-up populates cohort queues before forecast", {
+  
+  test_habitat <- data.frame(
+    river = "Wye",
+    region = "Wye",
+    govt = "UK",
+    lat = 51.9,
+    lon = -2.6,
+    dam_name = "Test barrier",
+    dam_order = 1,
+    Hab_sqkm = 1
+  )
+  
+  smolt_age_probs <- c(
+    age1 = 0.6025,
+    age2 = 0.4000,
+    age3 = 0
+  )
+  
+  smolt_age_probs <-
+    smolt_age_probs / sum(smolt_age_probs)
+  
+  warmup_1sw <- c(
+    1669,
+    632,
+    558,
+    169,
+    345
+  )
+  
+  warmup_msw <- c(
+    3648,
+    2514,
+    4298,
+    2554,
+    2140
+  )
+  
+  result <- sim_pop(
+    species = "SAL",
+    river = "Wye",
+    custom_habitat = test_habitat,
+    
+    # Three forecast years in addition to five warm-up years
+    nyears = 3,
+    
+    n_init_1sw = 1669,
+    n_init_msw = 3648,
+    
+    warmup_returns_1sw = warmup_1sw,
+    warmup_returns_msw = warmup_msw,
+    
+    female_prop_1sw = 0.380,
+    female_prop_msw = 0.687,
+    
+    eggs_1sw = 4781.576923,
+    eggs_msw = 7369.153846,
+    
+    repeat_mult_1sw = 1.668532,
+    repeat_mult_msw = 1.311971,
+    
+    ricker_a = 0.017,
+    ricker_b = 1.3e-8,
+    
+    smolt_age_probs = smolt_age_probs,
+    
+    return_1sw = 0.025,
+    return_msw = 0.0095,
+    
+    rod_exploitation_1sw = 0.0725,
+    rod_exploitation_msw = 0.0725,
+    
+    retention_1sw = 0,
+    retention_msw = 0,
+    
+    release_mortality_1sw = 0.11,
+    release_mortality_msw = 0.11,
+    
+    fw_mortality_1sw = 0.09,
+    fw_mortality_msw = 0.09,
+    
+    repeat_prob_1sw_next = 0.0243273,
+    repeat_prob_1sw_skip = 0,
+    
+    repeat_prob_msw_next = 0.00736067,
+    repeat_prob_msw_skip = 0.00670578,
+    
+    downstream_j = 0.62,
+    
+    output_years = "all"
+  )
+  
+  
+  # Five warm-up years plus three forecast years
+  expect_equal(
+    nrow(result),
+    8
+  )
+  
+  
+  # Warm-up observations must be reproduced exactly
+  expect_equal(
+    result$returning_1sw[1:5],
+    warmup_1sw
+  )
+  
+  expect_equal(
+    result$returning_msw[1:5],
+    warmup_msw
+  )
+  
+  
+  # Warm-up and forecast phases must be labelled correctly
+  expect_equal(
+    result$phase,
+    c(
+      rep("warmup", 5),
+      rep("forecast", 3)
+    )
+  )
+  
+  expect_equal(
+    result$forecast_year,
+    c(
+      rep(NA_integer_, 5),
+      1L,
+      2L,
+      3L
+    )
+  )
+  
+  
+  # Forecast must begin with model-generated cohorts,
+  # rather than empty return queues
+  expect_gt(
+    result$returning_1sw[6],
+    0
+  )
+  
+  expect_gt(
+    result$returning_msw[6],
+    0
+  )
+  
+  
+  # First forecast year values from the deterministic benchmark
+  expect_equal(
+    result$returning_1sw[6],
+    3329.589,
+    tolerance = 1e-3
+  )
+  
+  expect_equal(
+    result$returning_msw[6],
+    1390.0253,
+    tolerance = 1e-3
+  )
+})
